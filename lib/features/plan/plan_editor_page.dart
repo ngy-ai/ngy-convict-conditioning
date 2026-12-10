@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/date_utils.dart';
-import '../../data/models/big_six.dart';
+import '../../data/models/discipline.dart';
 import '../../data/models/move.dart';
 import '../../data/models/training_plan.dart';
 import '../../domain/plan_generator.dart';
@@ -23,7 +23,7 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
   TargetLevel _targetLevel = TargetLevel.intermediate;
   int _sets = 3;
   DateTime _startDate = DateTime.now();
-  final Set<BigSix> _customExercises = {...BigSix.values};
+  final Set<Discipline> _customExercises = {...Discipline.core};
   bool _saving = false;
 
   void _selectTemplate(PlanTemplate template) {
@@ -42,6 +42,10 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
           _daysPerWeek = 6;
           _sets = 4;
           _targetLevel = TargetLevel.advanced;
+        case PlanTemplate.cc2:
+          _daysPerWeek = 3;
+          _sets = 3;
+          _targetLevel = TargetLevel.intermediate;
         case PlanTemplate.custom:
           _daysPerWeek = 3;
           _sets = 3;
@@ -56,16 +60,14 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
         targetLevel: _targetLevel,
         setsPerExercise: _sets,
         startDate: _startDate,
-        customDays:
-            _template == PlanTemplate.custom ? _customDays() : null,
+        customDays: _template == PlanTemplate.custom ? _customDays() : null,
       );
 
-  /// 自定义计划：把选中的六艺均匀分配到每周训练日。
+  /// 自定义计划：把选中的项目均匀分配到每周训练日。
   List<PlanDay> _customDays() {
     final exercises = _customExercises.toList()
       ..sort((a, b) => a.index.compareTo(b.index));
-    final selected =
-        exercises.isEmpty ? [...BigSix.values] : exercises;
+    final selected = exercises.isEmpty ? [...Discipline.core] : exercises;
     final weekdays = PlanGenerator.weekdaysFor(_daysPerWeek);
 
     return [
@@ -74,7 +76,8 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
           label: '训练日 ${i + 1}',
           weekdays: [weekdays[i]],
           exercises: [
-            for (var j = i; j < selected.length; j += weekdays.length) selected[j],
+            for (var j = i; j < selected.length; j += weekdays.length)
+              selected[j],
           ],
         ),
     ];
@@ -101,7 +104,7 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final plan = _buildPlan();
-    final levels = ref.watch(levelsProvider).value ?? const <BigSix, int>{};
+    final levels = ref.watch(levelsProvider).value ?? const <Discipline, int>{};
 
     return Scaffold(
       appBar: AppBar(title: const Text('生成训练计划')),
@@ -174,30 +177,49 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
           const SizedBox(height: 14),
           if (_template == PlanTemplate.custom) ...[
             SectionCard(
-              title: '选择要练的六艺',
-              subtitle: '系统会把这些动作均匀分配到每周训练日',
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              title: '选择要练的项目',
+              subtitle: '默认六艺；也可以加入第二部的抓握、侧链与关节专项',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final exercise in BigSix.values)
-                    FilterChip(
-                      // 选中时 chip 底色是主色，图标要用 onPrimary 才看得见。
-                      avatar: Icon(exercise.icon,
-                          size: 16,
-                          color: _customExercises.contains(exercise)
-                              ? theme.colorScheme.onPrimary
-                              : theme.colorScheme.outline),
-                      label: Text(exercise.label),
-                      selected: _customExercises.contains(exercise),
-                      onSelected: (selected) => setState(() {
-                        if (selected) {
-                          _customExercises.add(exercise);
-                        } else if (_customExercises.length > 1) {
-                          _customExercises.remove(exercise);
-                        }
-                      }),
+                  for (final book in BookVolume.values) ...[
+                    Text(
+                      '${book.label} · ${book.subtitle}',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final exercise in Discipline.inBook(book))
+                          FilterChip(
+                            // 选中时 chip 底色是主色，图标要用 onPrimary 才看得见。
+                            avatar: Icon(
+                              exercise.icon,
+                              size: 16,
+                              color: _customExercises.contains(exercise)
+                                  ? theme.colorScheme.onPrimary
+                                  : theme.colorScheme.outline,
+                            ),
+                            label: Text(exercise.label),
+                            selected: _customExercises.contains(exercise),
+                            onSelected: (selected) => setState(() {
+                              if (selected) {
+                                _customExercises.add(exercise);
+                              } else if (_customExercises.length > 1) {
+                                _customExercises.remove(exercise);
+                              }
+                            }),
+                          ),
+                      ],
+                    ),
+                    if (book != BookVolume.values.last)
+                      const SizedBox(height: 12),
+                  ],
                 ],
               ),
             ),
@@ -220,8 +242,9 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
             ),
             child: Text(
               formatFullDate(_startDate),
-              style: theme.textTheme.bodyLarge
-                  ?.copyWith(fontWeight: FontWeight.w600),
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           const SizedBox(height: 14),
@@ -259,6 +282,7 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
         PlanTemplate.newBlood => '建议 3 天，隔天训练',
         PlanTemplate.goodBehavior => '建议 6 天，推、拉两组交替',
         PlanTemplate.veteran => '建议 6 天，每天专攻一艺',
+        PlanTemplate.cc2 => '建议 3 天，三组专项轮换，给关节留出恢复时间',
         PlanTemplate.custom => '选择你每周能坚持的天数',
       };
 }
@@ -285,7 +309,9 @@ class _TemplateOption extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? theme.colorScheme.primary : theme.colorScheme.outline,
+            color: selected
+                ? theme.colorScheme.primary
+                : theme.colorScheme.outline,
             width: selected ? 1.6 : 1,
           ),
           color: selected
@@ -309,8 +335,9 @@ class _TemplateOption extends StatelessWidget {
                 children: [
                   Text(
                     template.label,
-                    style: theme.textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -338,7 +365,7 @@ class _PreviewDay extends StatelessWidget {
 
   final PlanDay day;
   final TrainingPlan plan;
-  final Map<BigSix, int> levels;
+  final Map<Discipline, int> levels;
 
   @override
   Widget build(BuildContext context) {
@@ -357,8 +384,9 @@ class _PreviewDay extends StatelessWidget {
             Expanded(
               child: Text(
                 day.label,
-                style: theme.textTheme.bodyLarge
-                    ?.copyWith(fontWeight: FontWeight.w700),
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             Text(
@@ -375,8 +403,11 @@ class _PreviewDay extends StatelessWidget {
             padding: const EdgeInsets.only(left: 4, bottom: 2),
             child: Row(
               children: [
-                Icon(task.exercise.icon,
-                    size: 14, color: theme.colorScheme.outline),
+                Icon(
+                  task.exercise.icon,
+                  size: 14,
+                  color: theme.colorScheme.outline,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -386,8 +417,9 @@ class _PreviewDay extends StatelessWidget {
                 ),
                 Text(
                   task.targetLabel,
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),

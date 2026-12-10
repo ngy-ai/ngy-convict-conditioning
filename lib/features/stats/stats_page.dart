@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/date_utils.dart';
-import '../../data/models/big_six.dart';
+import '../../data/models/discipline.dart';
 import '../../domain/workout_stats.dart';
 import '../../providers/app_providers.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/section_card.dart';
 import '../../widgets/stat_tile.dart';
 
-/// 训练统计：总览、趋势、六艺分布。
+/// 训练统计：总览、趋势与两部书的训练量分布。
 class StatsPage extends ConsumerWidget {
   const StatsPage({super.key});
 
@@ -26,7 +26,7 @@ class StatsPage extends ConsumerWidget {
             return const EmptyState(
               icon: Icons.insights,
               title: '还没有可以统计的数据',
-              message: '完成几次训练后，这里会显示训练量趋势和六艺分布。',
+              message: '完成几次训练后，这里会显示训练量趋势和动作分布。',
             );
           }
           return ListView(
@@ -36,7 +36,19 @@ class StatsPage extends ConsumerWidget {
               const SizedBox(height: 14),
               _TrendCard(stats: stats),
               const SizedBox(height: 14),
-              _DistributionCard(stats: stats),
+              _DistributionCard(
+                stats: stats,
+                title: '六艺训练分布',
+                subtitle: '第一部各艺累计完成的组数',
+                exercises: Discipline.core,
+              ),
+              const SizedBox(height: 14),
+              _DistributionCard(
+                stats: stats,
+                title: '第二部训练分布',
+                subtitle: '各专项累计完成的组数',
+                exercises: Discipline.extended,
+              ),
             ],
           );
         },
@@ -207,33 +219,42 @@ class _TrendCard extends StatelessWidget {
 }
 
 class _DistributionCard extends StatelessWidget {
-  const _DistributionCard({required this.stats});
+  const _DistributionCard({
+    required this.stats,
+    required this.title,
+    required this.subtitle,
+    required this.exercises,
+  });
 
   final WorkoutStats stats;
+  final String title;
+  final String subtitle;
+  final List<Discipline> exercises;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final values = {
-      for (final exercise in BigSix.values) exercise: stats.setsOf(exercise),
+      for (final exercise in exercises) exercise: stats.setsOf(exercise),
     };
     final maxSets = values.values.fold<int>(0, (a, b) => a > b ? a : b);
 
     return SectionCard(
-      title: '六艺训练分布',
-      subtitle: '各艺累计完成的组数',
+      title: title,
+      subtitle: subtitle,
       child: Column(
         children: [
-          for (final exercise in BigSix.values) ...[
+          for (final exercise in exercises) ...[
             Row(
               children: [
-                Icon(exercise.icon,
-                    size: 16, color: theme.colorScheme.primary),
+                Icon(exercise.icon, size: 16, color: theme.colorScheme.primary),
                 const SizedBox(width: 8),
                 SizedBox(
-                  width: 56,
+                  width: 78,
                   child: Text(
                     exercise.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
@@ -243,8 +264,9 @@ class _DistributionCard extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: maxSets == 0 ? 0 : values[exercise]! / maxSets,
                       minHeight: 8,
-                      backgroundColor:
-                          theme.colorScheme.outline.withValues(alpha: 0.16),
+                      backgroundColor: theme.colorScheme.outline.withValues(
+                        alpha: 0.16,
+                      ),
                     ),
                   ),
                 ),
@@ -254,13 +276,14 @@ class _DistributionCard extends StatelessWidget {
                   child: Text(
                     '${values[exercise]} 组',
                     textAlign: TextAlign.right,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(fontWeight: FontWeight.w600),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
             ),
-            if (exercise != BigSix.values.last) const SizedBox(height: 12),
+            if (exercise != exercises.last) const SizedBox(height: 12),
           ],
         ],
       ),

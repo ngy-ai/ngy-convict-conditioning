@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/date_utils.dart';
-import '../../data/models/big_six.dart';
+import '../../data/models/discipline.dart';
 import '../../data/models/training_plan.dart';
 import '../../domain/plan_generator.dart';
 import '../../providers/app_providers.dart';
@@ -17,7 +17,7 @@ class PlanPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final planAsync = ref.watch(activePlanProvider);
-    final levels = ref.watch(levelsProvider).value ?? const <BigSix, int>{};
+    final levels = ref.watch(levelsProvider).value ?? const <Discipline, int>{};
 
     return Scaffold(
       appBar: AppBar(
@@ -37,8 +37,8 @@ class PlanPage extends ConsumerWidget {
             return EmptyState(
               icon: Icons.assignment_outlined,
               title: '还没有训练计划',
-              message: '选择「新血」「好习惯」或「老手」模板，'
-                  '按你的六艺进度自动生成每日安排。',
+              message: '选择「新血」「好习惯」「老手」或「第二部」模板，'
+                  '按你的当前进度自动生成每日安排。',
               action: FilledButton.icon(
                 onPressed: () => context.push('/plan/editor'),
                 icon: const Icon(Icons.auto_awesome),
@@ -74,8 +74,10 @@ class PlanPage extends ConsumerWidget {
                           context: context,
                           builder: (ctx) => AlertDialog(
                             title: const Text('停用计划'),
-                            content: const Text('停用后首页将不再显示每日安排，'
-                                '已有的训练记录不会受到影响。'),
+                            content: const Text(
+                              '停用后首页将不再显示每日安排，'
+                              '已有的训练记录不会受到影响。',
+                            ),
                             actions: [
                               TextButton(
                                 onPressed: () => Navigator.pop(ctx, false),
@@ -129,8 +131,9 @@ class _PlanHeader extends StatelessWidget {
               Expanded(
                 child: Text(
                   plan.name,
-                  style: theme.textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w800),
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               Chip(label: Text(plan.template.label)),
@@ -194,8 +197,9 @@ class _InfoChip extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             label,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(fontWeight: FontWeight.w600),
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),
@@ -212,7 +216,7 @@ class _PlanDayCard extends StatelessWidget {
 
   final PlanDay day;
   final TrainingPlan plan;
-  final Map<BigSix, int> levels;
+  final Map<Discipline, int> levels;
 
   @override
   Widget build(BuildContext context) {
@@ -232,8 +236,9 @@ class _PlanDayCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   day.label,
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               Text(
@@ -250,8 +255,11 @@ class _PlanDayCard extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 10),
               child: Row(
                 children: [
-                  Icon(task.exercise.icon,
-                      size: 18, color: theme.colorScheme.primary),
+                  Icon(
+                    task.exercise.icon,
+                    size: 18,
+                    color: theme.colorScheme.primary,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -260,8 +268,9 @@ class _PlanDayCard extends StatelessWidget {
                       children: [
                         Text(
                           task.exercise.label,
-                          style: theme.textTheme.bodyMedium
-                              ?.copyWith(fontWeight: FontWeight.w600),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                         Text(
                           '第${task.move.level}式 · ${task.move.name}',
@@ -274,8 +283,9 @@ class _PlanDayCard extends StatelessWidget {
                   ),
                   Text(
                     task.targetLabel,
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
               ),

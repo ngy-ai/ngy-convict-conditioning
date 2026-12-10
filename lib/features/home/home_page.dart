@@ -101,7 +101,7 @@ class HomePage extends ConsumerWidget {
                 child: OutlinedButton.icon(
                   onPressed: () => context.go('/moves'),
                   icon: const Icon(Icons.grid_view),
-                  label: const Text('六艺进度'),
+                  label: const Text('动作库'),
                 ),
               ),
             ],
@@ -135,8 +135,9 @@ class _HeaderCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             trainedToday ? '今天已完成训练，很棒' : '保持节奏，随时可以开始',
-            style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 16),
           Row(
@@ -214,8 +215,11 @@ class _TodayPlanCard extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 10),
               child: Row(
                 children: [
-                  Icon(task.exercise.icon,
-                      size: 20, color: Theme.of(context).colorScheme.primary),
+                  Icon(
+                    task.exercise.icon,
+                    size: 20,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -224,14 +228,12 @@ class _TodayPlanCard extends StatelessWidget {
                       children: [
                         Text(
                           '${task.exercise.label} · 第${task.move.level}式',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
                         ),
                         Text(
                           task.move.name,
@@ -245,10 +247,9 @@ class _TodayPlanCard extends StatelessWidget {
                   ),
                   Text(
                     task.targetLabel,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                   ),
                 ],
               ),
@@ -296,9 +297,12 @@ class _SessionRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(summary,
-                      style: theme.textTheme.bodyLarge
-                          ?.copyWith(fontWeight: FontWeight.w600)),
+                  Text(
+                    summary,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   const SizedBox(height: 2),
                   Text(
                     '${session.totalSets} 组 · ${session.totalVolume} 次',

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../data/models/big_six.dart';
+import '../../data/models/discipline.dart';
 import '../../data/models/move.dart';
 import '../../data/models/training_plan.dart';
 import '../../data/models/workout_session.dart';
@@ -64,7 +64,10 @@ class _TrainPageState extends ConsumerState<TrainPage> {
       _date = DateTime.now();
       for (final task in intent?.tasks ?? const <PlanTask>[]) {
         _drafts.add(
-          _Draft(move: task.move, sets: List.filled(task.sets, task.targetValue)),
+          _Draft(
+            move: task.move,
+            sets: List.filled(task.sets, task.targetValue),
+          ),
         );
       }
     }
@@ -98,11 +101,7 @@ class _TrainPageState extends ConsumerState<TrainPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          _DateBar(
-            date: _date,
-            label: label,
-            onPick: _pickDate,
-          ),
+          _DateBar(date: _date, label: label, onPick: _pickDate),
           const SizedBox(height: 16),
           if (_drafts.isEmpty)
             EmptyState(
@@ -123,9 +122,8 @@ class _TrainPageState extends ConsumerState<TrainPage> {
                   draft: _drafts[i],
                   onRemoveMove: () => setState(() => _drafts.removeAt(i)),
                   onAddSet: () => setState(() {
-                    final last = _drafts[i].sets.isEmpty
-                        ? 1
-                        : _drafts[i].sets.last;
+                    final last =
+                        _drafts[i].sets.isEmpty ? 1 : _drafts[i].sets.last;
                     _drafts[i].sets.add(last);
                   }),
                   onRemoveSet: (index) => setState(() {
@@ -242,10 +240,12 @@ class _TrainPageState extends ConsumerState<TrainPage> {
     );
     if (move == null) return;
     setState(() {
-      _drafts.add(_Draft(
-        move: move,
-        sets: [move.standard.of(TargetLevel.intermediate).value],
-      ));
+      _drafts.add(
+        _Draft(
+          move: move,
+          sets: [move.standard.of(TargetLevel.intermediate).value],
+        ),
+      );
     });
   }
 
@@ -313,7 +313,11 @@ class _TrainPageState extends ConsumerState<TrainPage> {
                   children: [
                     Icon(move.exercise.icon, size: 18),
                     const SizedBox(width: 8),
-                    Expanded(child: Text('${move.exercise.label} → 第${move.level + 1}式')),
+                    Expanded(
+                      child: Text(
+                        '${move.exercise.label} → 第${move.level + 1}式',
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -342,7 +346,11 @@ class _TrainPageState extends ConsumerState<TrainPage> {
 }
 
 class _DateBar extends StatelessWidget {
-  const _DateBar({required this.date, required this.label, required this.onPick});
+  const _DateBar({
+    required this.date,
+    required this.label,
+    required this.onPick,
+  });
 
   final DateTime date;
   final String label;
@@ -365,21 +373,22 @@ class _DateBar extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     DateFormat('yyyy年M月d日 EEEE', 'zh').format(date),
-                    style: theme.textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(width: 6),
-                  Icon(Icons.expand_more,
-                      size: 18, color: theme.colorScheme.onSurfaceVariant),
+                  Icon(
+                    Icons.expand_more,
+                    size: 18,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ],
               ),
             ),
           ),
         ),
-        Chip(
-          label: Text(label),
-          visualDensity: VisualDensity.compact,
-        ),
+        Chip(label: Text(label), visualDensity: VisualDensity.compact),
       ],
     );
   }
@@ -417,8 +426,11 @@ class _DraftCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(move.exercise.icon,
-                    size: 20, color: theme.colorScheme.primary),
+                Icon(
+                  move.exercise.icon,
+                  size: 20,
+                  color: theme.colorScheme.primary,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
@@ -426,6 +438,7 @@ class _DraftCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
+                        '${move.exercise.isCore ? '' : '${move.exercise.book.label} · '}'
                         '${move.exercise.label} · 第${move.level}式',
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
@@ -433,8 +446,9 @@ class _DraftCard extends StatelessWidget {
                       ),
                       Text(
                         move.name,
-                        style: theme.textTheme.titleSmall
-                            ?.copyWith(fontWeight: FontWeight.w700),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ],
                   ),
@@ -488,24 +502,23 @@ class _DraftCard extends StatelessWidget {
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w800,
                               fontFeatures: const [
-                                FontFeature.tabularFigures()
+                                FontFeature.tabularFigures(),
                               ],
                             ),
                           ),
                         ),
                       ),
                     ),
-                    _StepButton(
-                      icon: Icons.add,
-                      onTap: () => onAdjust(i, 1),
-                    ),
+                    _StepButton(icon: Icons.add, onTap: () => onAdjust(i, 1)),
                     SizedBox(
                       width: 36,
                       child: draft.sets.length > 1
                           ? IconButton(
                               onPressed: () => onRemoveSet(i),
-                              icon: const Icon(Icons.backspace_outlined,
-                                  size: 16),
+                              icon: const Icon(
+                                Icons.backspace_outlined,
+                                size: 16,
+                              ),
                               visualDensity: VisualDensity.compact,
                               tooltip: '删除该组',
                             )
@@ -518,9 +531,7 @@ class _DraftCard extends StatelessWidget {
               onPressed: onAddSet,
               icon: const Icon(Icons.add, size: 16),
               label: const Text('加一组'),
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-              ),
+              style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
             ),
           ],
         ),
@@ -547,18 +558,18 @@ class _StepButton extends StatelessWidget {
   }
 }
 
-/// 动作选择：先选六艺，再选具体式。
+/// 动作选择：先选书目与体系，再选具体式。
 class _MovePickerSheet extends StatefulWidget {
   const _MovePickerSheet({required this.levels});
 
-  final Map<BigSix, int> levels;
+  final Map<Discipline, int> levels;
 
   @override
   State<_MovePickerSheet> createState() => _MovePickerSheetState();
 }
 
 class _MovePickerSheetState extends State<_MovePickerSheet> {
-  BigSix? _selected;
+  Discipline? _selected;
 
   @override
   Widget build(BuildContext context) {
@@ -573,27 +584,45 @@ class _MovePickerSheetState extends State<_MovePickerSheet> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: Text(
-              selected == null ? '选择六艺' : '${selected.label} · 选择式',
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700),
+              selected == null
+                  ? '选择训练体系'
+                  : '${selected.label} · 选择式（共 ${selected.moveCount} 式）',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
           Expanded(
             child: selected == null
                 ? ListView(
                     children: [
-                      for (final exercise in BigSix.values)
-                        ListTile(
-                          leading: Icon(exercise.icon,
-                              color: theme.colorScheme.primary),
-                          title: Text(exercise.label),
-                          subtitle: Text(
-                            '当前：第${widget.levels[exercise] ?? 1}式',
-                            style: theme.textTheme.bodySmall,
+                      for (final book in BookVolume.values) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+                          child: Text(
+                            '${book.label} · ${book.subtitle}',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => setState(() => _selected = exercise),
                         ),
+                        for (final exercise in Discipline.inBook(book))
+                          ListTile(
+                            leading: Icon(
+                              exercise.icon,
+                              color: theme.colorScheme.primary,
+                            ),
+                            title: Text(exercise.label),
+                            subtitle: Text(
+                              '当前：第${widget.levels[exercise] ?? 1}式'
+                              ' · 共 ${exercise.moveCount} 式',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => setState(() => _selected = exercise),
+                          ),
+                      ],
                     ],
                   )
                 : ListView(
@@ -602,8 +631,8 @@ class _MovePickerSheetState extends State<_MovePickerSheet> {
                         ListTile(
                           leading: CircleAvatar(
                             radius: 16,
-                            backgroundColor:
-                                theme.colorScheme.primary.withValues(alpha: 0.15),
+                            backgroundColor: theme.colorScheme.primary
+                                .withValues(alpha: 0.15),
                             child: Text(
                               '${move.level}',
                               style: TextStyle(

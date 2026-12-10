@@ -1,13 +1,14 @@
 import 'dart:convert';
 
-import 'big_six.dart';
+import 'discipline.dart';
 import 'move.dart';
 
-/// 计划模板：新血 / 好习惯 / 老手 / 自定义。
+/// 计划模板：新血 / 好习惯 / 老手 / 第二部 / 自定义。
 enum PlanTemplate {
   newBlood('新血', '每周 3 练，六艺全练，适合入门打基础'),
   goodBehavior('好习惯', '每周 6 练，推拉分组交替，适合稳定进阶'),
   veteran('老手', '每周 6 练，每日专攻一艺，冲击最高标准'),
+  cc2('第二部', '每周 3 练，抓握、侧链、颈腿与三诀交替，补足六艺之外的短板'),
   custom('自定义', '自由选择每周训练天数与动作');
 
   const PlanTemplate(this.label, this.description);
@@ -16,7 +17,7 @@ enum PlanTemplate {
   final String description;
 }
 
-/// 计划中的一天日程：在哪些星期几练哪些艺。
+/// 计划中的一天日程：在哪些星期几练哪些体系。
 class PlanDay {
   const PlanDay({
     required this.label,
@@ -28,7 +29,7 @@ class PlanDay {
 
   /// 星期，1 = 周一 ... 7 = 周日。
   final List<int> weekdays;
-  final List<BigSix> exercises;
+  final List<Discipline> exercises;
 
   Map<String, Object?> toJson() => {
         'label': label,
@@ -41,7 +42,8 @@ class PlanDay {
         weekdays:
             (json['weekdays'] as List).map((e) => (e as num).toInt()).toList(),
         exercises: (json['exercises'] as List)
-            .map((e) => BigSix.fromName(e as String))
+            .map((e) => Discipline.byNameOrNull(e as String))
+            .whereType<Discipline>()
             .toList(),
       );
 }
@@ -99,11 +101,13 @@ class TrainingPlan {
         id: row['id'] as int,
         name: row['name'] as String,
         template: PlanTemplate.values.firstWhere(
-            (e) => e.name == row['template'],
-            orElse: () => PlanTemplate.custom),
+          (e) => e.name == row['template'],
+          orElse: () => PlanTemplate.custom,
+        ),
         targetLevel: TargetLevel.values.firstWhere(
-            (e) => e.name == row['target_level'],
-            orElse: () => TargetLevel.intermediate),
+          (e) => e.name == row['target_level'],
+          orElse: () => TargetLevel.intermediate,
+        ),
         setsPerExercise: (row['sets_per_exercise'] as int?) ?? 3,
         startDate: DateTime.parse(row['start_date'] as String),
         active: ((row['active'] as int?) ?? 1) == 1,
@@ -131,13 +135,12 @@ class PlanTask {
     required this.targetValue,
   });
 
-  final BigSix exercise;
+  final Discipline exercise;
   final Move move;
   final int sets;
   final int targetValue;
 
   MoveMetric get metric => move.metric;
 
-  String get targetLabel =>
-      '$sets 组 × $targetValue${metric.unit}';
+  String get targetLabel => '$sets 组 × $targetValue${metric.unit}';
 }

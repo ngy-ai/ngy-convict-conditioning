@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ngy_convict_conditioning/data/backup/backup_data.dart';
 import 'package:ngy_convict_conditioning/data/backup/backup_service.dart';
 import 'package:ngy_convict_conditioning/data/db/app_database.dart';
-import 'package:ngy_convict_conditioning/data/models/big_six.dart';
+import 'package:ngy_convict_conditioning/data/models/discipline.dart';
 import 'package:ngy_convict_conditioning/data/models/move.dart';
 import 'package:ngy_convict_conditioning/data/models/training_plan.dart';
 import 'package:ngy_convict_conditioning/data/models/workout_session.dart';
@@ -38,38 +38,49 @@ void main() {
 
   /// 造一份有记录、有进度、有计划的数据。
   Future<void> seed() async {
-    await sessions.save(WorkoutSession(
-      date: DateTime(2026, 10, 11),
-      note: '状态一般',
-      entries: [
-        WorkoutEntry(moveId: 1, sets: const [10, 8]),
-        WorkoutEntry(moveId: 21, sets: const [30, 30, 28], note: '腿有点酸'),
-      ],
-    ));
-    await sessions.save(WorkoutSession(
-      date: DateTime(2026, 10, 12),
-      entries: [WorkoutEntry(moveId: 5, sets: const [20, 18, 15])],
-    ));
-    await progress.setLevel(BigSix.pushup, 3);
-    await progress.setLevel(BigSix.squat, 2);
-    await plans.save(TrainingPlan(
-      name: '好习惯',
-      template: PlanTemplate.goodBehavior,
-      targetLevel: TargetLevel.intermediate,
-      setsPerExercise: 4,
-      startDate: DateTime(2026, 10, 12),
-      days: const [
-        PlanDay(label: '推类日', weekdays: [1, 4], exercises: [
-          BigSix.pushup,
-          BigSix.handstandPushup,
-        ]),
-        PlanDay(label: '拉类日', weekdays: [2, 5], exercises: [
-          BigSix.pullup,
-          BigSix.squat,
-        ]),
-      ],
-      createdAt: DateTime(2026, 10, 12, 9, 30),
-    ));
+    await sessions.save(
+      WorkoutSession(
+        date: DateTime(2026, 10, 11),
+        note: '状态一般',
+        entries: [
+          WorkoutEntry(moveId: 1, sets: const [10, 8]),
+          WorkoutEntry(moveId: 21, sets: const [30, 30, 28], note: '腿有点酸'),
+        ],
+      ),
+    );
+    await sessions.save(
+      WorkoutSession(
+        date: DateTime(2026, 10, 12),
+        entries: [
+          WorkoutEntry(moveId: 5, sets: const [20, 18, 15]),
+        ],
+      ),
+    );
+    await progress.setLevel(Discipline.pushup, 3);
+    await progress.setLevel(Discipline.squat, 2);
+    await progress.setLevel(Discipline.hanging, 4);
+    await plans.save(
+      TrainingPlan(
+        name: '好习惯',
+        template: PlanTemplate.goodBehavior,
+        targetLevel: TargetLevel.intermediate,
+        setsPerExercise: 4,
+        startDate: DateTime(2026, 10, 12),
+        days: const [
+          PlanDay(
+            label: '推类日',
+            weekdays: [1, 4],
+            exercises: [Discipline.pushup, Discipline.handstandPushup],
+          ),
+          PlanDay(
+            label: '拉类日',
+            weekdays: [2, 5],
+            exercises: [Discipline.pullup, Discipline.squat],
+          ),
+        ],
+        createdAt: DateTime(2026, 10, 12, 9, 30),
+      ),
+    );
   }
 
   test('导出会带上全部记录、进度与计划', () async {
@@ -81,8 +92,9 @@ void main() {
     expect(data.entryCount, 3);
     expect(data.setCount, 2 + 3 + 3);
     expect(data.planCount, 1);
-    expect(data.levels[BigSix.pushup], 3);
-    expect(data.levels[BigSix.pullup], 1, reason: '没记录的六艺是第 1 式');
+    expect(data.levels[Discipline.pushup], 3);
+    expect(data.levels[Discipline.pullup], 1, reason: '没记录的六艺是第 1 式');
+    expect(data.levels[Discipline.hanging], 4, reason: '第二部进度也要备份');
 
     final json = data.toJson();
     expect(json['app'], backupAppId);
@@ -108,14 +120,20 @@ void main() {
     expect(restored.planCount, original.planCount);
     expect(restored.setCount, original.setCount);
     expect(restored.levels, original.levels);
-    expect(restored.plans.single.days.length, original.plans.single.days.length);
+    expect(
+      restored.plans.single.days.length,
+      original.plans.single.days.length,
+    );
     expect(restored.plans.single.setsPerExercise, 4);
 
     final before = original.sessions.first;
     final after = restored.sessions.first;
     expect(after.date, before.date);
     expect(after.note, before.note);
-    expect(after.entries.map((e) => e.moveId), before.entries.map((e) => e.moveId));
+    expect(
+      after.entries.map((e) => e.moveId),
+      before.entries.map((e) => e.moveId),
+    );
     expect(after.entries.map((e) => e.sets), before.entries.map((e) => e.sets));
     expect(after.entries.last.note, '腿有点酸');
   });
@@ -129,18 +147,22 @@ void main() {
     for (final table in ['entries', 'sessions', 'progress', 'plans']) {
       await db.delete(table);
     }
-    await sessions.save(WorkoutSession(
-      date: DateTime(2026, 10, 13),
-      entries: [WorkoutEntry(moveId: 55, sets: const [5])],
-    ));
-    await progress.setLevel(BigSix.bridge, 7);
+    await sessions.save(
+      WorkoutSession(
+        date: DateTime(2026, 10, 13),
+        entries: [
+          WorkoutEntry(moveId: 55, sets: const [5]),
+        ],
+      ),
+    );
+    await progress.setLevel(Discipline.bridge, 7);
 
     await backup.restore(BackupData.decode(json));
     final restored = await backup.export();
 
     expect(restored.sessionCount, 2, reason: '临时写入的那条应被覆盖掉');
-    expect(restored.levels[BigSix.bridge], 1);
-    expect(restored.levels[BigSix.pushup], 3);
+    expect(restored.levels[Discipline.bridge], 1);
+    expect(restored.levels[Discipline.pushup], 3);
   });
 
   test('备份文件里不含数据库自增号', () async {
@@ -190,7 +212,8 @@ void main() {
     );
     expect(
       () => BackupData.decode(
-          '{"version": ${backupFormatVersion + 1}, "sessions": []}'),
+        '{"version": ${backupFormatVersion + 1}, "sessions": []}',
+      ),
       throwsA(isA<BackupFormatException>()),
       reason: '版本高于当前应用',
     );
@@ -206,7 +229,7 @@ void main() {
     );
   });
 
-  test('最简备份也能解析，未知六艺被忽略', () {
+  test('最简备份也能解析，未知体系被忽略', () {
     final data = BackupData.decode('''
       {
         "version": 1,
@@ -219,9 +242,9 @@ void main() {
       }
     ''');
 
-    expect(data.levels[BigSix.pushup], 5);
-    expect(data.levels.length, BigSix.values.length, reason: '未知六艺不进结果');
-    expect(data.levels[BigSix.squat], 1);
+    expect(data.levels[Discipline.pushup], 5);
+    expect(data.levels.length, Discipline.values.length, reason: '未知体系不进结果');
+    expect(data.levels[Discipline.squat], 1);
     expect(data.exportedAt, isNotNull);
   });
 

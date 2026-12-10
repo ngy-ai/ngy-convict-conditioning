@@ -1,4 +1,4 @@
-import '../data/models/big_six.dart';
+import '../data/models/discipline.dart';
 import '../data/models/move.dart';
 import '../data/models/training_plan.dart';
 import '../data/seed/big_six_seed.dart';
@@ -11,14 +11,14 @@ class PlanGenerator {
   PlanGenerator._();
 
   static const _pushDay = [
-    BigSix.pushup,
-    BigSix.handstandPushup,
-    BigSix.legRaise,
+    Discipline.pushup,
+    Discipline.handstandPushup,
+    Discipline.legRaise,
   ];
   static const _pullDay = [
-    BigSix.pullup,
-    BigSix.squat,
-    BigSix.bridge,
+    Discipline.pullup,
+    Discipline.squat,
+    Discipline.bridge,
   ];
 
   static TrainingPlan build({
@@ -34,6 +34,7 @@ class PlanGenerator {
       PlanTemplate.newBlood => _newBloodDays(daysPerWeek),
       PlanTemplate.goodBehavior => _goodBehaviorDays(daysPerWeek),
       PlanTemplate.veteran => _veteranDays(daysPerWeek),
+      PlanTemplate.cc2 => _cc2Days(daysPerWeek),
       PlanTemplate.custom => customDays ?? _newBloodDays(daysPerWeek),
     };
 
@@ -56,7 +57,7 @@ class PlanGenerator {
         PlanDay(
           label: '全身 · 六艺',
           weekdays: weekdaysFor(daysPerWeek),
-          exercises: BigSix.values,
+          exercises: Discipline.core,
         ),
       ];
 
@@ -73,16 +74,8 @@ class PlanGenerator {
       }
     }
     return [
-      PlanDay(
-        label: 'A · 推与核心',
-        weekdays: pushDays,
-        exercises: _pushDay,
-      ),
-      PlanDay(
-        label: 'B · 拉与腿',
-        weekdays: pullDays,
-        exercises: _pullDay,
-      ),
+      PlanDay(label: 'A · 推与核心', weekdays: pushDays, exercises: _pushDay),
+      PlanDay(label: 'B · 拉与腿', weekdays: pullDays, exercises: _pullDay),
     ];
   }
 
@@ -92,9 +85,44 @@ class PlanGenerator {
     return [
       for (var i = 0; i < weekdays.length; i++)
         PlanDay(
-          label: '${BigSix.values[i % BigSix.values.length].label}专项',
+          label: '${Discipline.core[i % Discipline.core.length].label}专项',
           weekdays: [weekdays[i]],
-          exercises: [BigSix.values[i % BigSix.values.length]],
+          exercises: [Discipline.core[i % Discipline.core.length]],
+        ),
+    ];
+  }
+
+  /// 第二部：抓握、侧链与关节三组内容轮换。
+  static List<PlanDay> _cc2Days(int daysPerWeek) {
+    final weekdays = weekdaysFor(daysPerWeek);
+    const groups = [
+      (
+        label: 'A · 抓握与肩颈',
+        exercises: [
+          Discipline.hanging,
+          Discipline.fingertipPushup,
+          Discipline.neck,
+        ],
+      ),
+      (
+        label: 'B · 侧链与小腿',
+        exercises: [Discipline.flag, Discipline.calf, Discipline.twist],
+      ),
+      (
+        label: 'C · 关节三诀',
+        exercises: [
+          Discipline.bridgeTrifecta,
+          Discipline.lSit,
+          Discipline.twist,
+        ],
+      ),
+    ];
+    return [
+      for (var i = 0; i < weekdays.length; i++)
+        PlanDay(
+          label: groups[i % groups.length].label,
+          weekdays: [weekdays[i]],
+          exercises: groups[i % groups.length].exercises,
         ),
     ];
   }
@@ -112,15 +140,14 @@ class PlanGenerator {
 
   /// 把计划日程解析成具体任务：用户当前所在式 + 目标组数/次数。
   static List<PlanTask> resolveTasks({
-    required List<BigSix> exercises,
+    required List<Discipline> exercises,
     required TrainingPlan plan,
-    required Map<BigSix, int> levels,
+    required Map<Discipline, int> levels,
   }) =>
       [
         for (final exercise in exercises)
           () {
-            final move =
-                MoveCatalog.of(exercise, levels[exercise] ?? 1);
+            final move = MoveCatalog.of(exercise, levels[exercise] ?? 1);
             return PlanTask(
               exercise: exercise,
               move: move,

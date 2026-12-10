@@ -1,4 +1,4 @@
-import '../data/models/big_six.dart';
+import '../data/models/discipline.dart';
 import '../data/models/move.dart';
 import '../data/models/workout_session.dart';
 import 'workout_stats.dart';
@@ -45,9 +45,11 @@ class Progression {
   /// 达到某个标准的判定：训练中至少有一组记录同时满足组数与每组次数。
   static bool meets(Move move, TargetLevel level, List<WorkoutEntry> entries) {
     final target = move.standard.of(level);
-    return entries.any((entry) =>
-        entry.setCount >= target.sets &&
-        entry.sets.every((value) => value >= target.value));
+    return entries.any(
+      (entry) =>
+          entry.setCount >= target.sets &&
+          entry.sets.every((value) => value >= target.value),
+    );
   }
 
   /// 已达到的最高标准等级，未达到初级标准时为 null。
@@ -87,7 +89,7 @@ class Progression {
   }
 }
 
-/// 某一式的历史达成情况（十式阶梯展示用）。
+/// 某一式的历史达成情况（体系阶梯展示用）。
 class MoveAchievement {
   const MoveAchievement({
     required this.move,
@@ -106,7 +108,7 @@ class MoveAchievement {
   bool get trained => totalSets > 0;
 }
 
-/// 某一艺的完整进度：当前所在式 + 十式各自的达成情况。
+/// 某一个体系的完整进度：当前所在式 + 各式的达成情况。
 class ExerciseDetail {
   const ExerciseDetail({
     required this.exercise,
@@ -114,7 +116,7 @@ class ExerciseDetail {
     required this.achievements,
   });
 
-  final BigSix exercise;
+  final Discipline exercise;
   final int currentLevel;
   final List<MoveAchievement> achievements;
 

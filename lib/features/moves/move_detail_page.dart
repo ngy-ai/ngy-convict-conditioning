@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../data/models/big_six.dart';
+import '../../data/models/discipline.dart';
 import '../../data/models/move.dart';
 import '../../data/models/training_plan.dart';
 import '../../domain/progression.dart';
@@ -11,18 +11,18 @@ import '../../widgets/section_card.dart';
 import '../../widgets/stat_tile.dart';
 import '../train/train_page.dart';
 
-/// 某一艺的十式阶梯详情。
+/// 某一个训练体系的完整阶梯详情。
 class MoveDetailPage extends ConsumerWidget {
   const MoveDetailPage({super.key, required this.exercise});
 
-  final BigSix exercise;
+  final Discipline exercise;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detailAsync = ref.watch(exerciseDetailProvider(exercise));
 
     return Scaffold(
-      appBar: AppBar(title: Text('${exercise.label} · 十式')),
+      appBar: AppBar(title: Text('${exercise.label} · ${exercise.moveCount}式')),
       body: detailAsync.when(
         data: (detail) => ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -37,11 +37,10 @@ class MoveDetailPage extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 10),
               child: Text(
-                '十式阶梯',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+                '${exercise.moveCount}式阶梯',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
             for (final achievement in detail.achievements) ...[
@@ -82,11 +81,14 @@ class _CurrentCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(move.exercise.icon,
-                  size: 20, color: theme.colorScheme.primary),
+              Icon(
+                move.exercise.icon,
+                size: 20,
+                color: theme.colorScheme.primary,
+              ),
               const SizedBox(width: 8),
               Text(
-                '当前 · 第${move.level}式',
+                '${move.exercise.book.label} · 当前第${move.level}式',
                 style: theme.textTheme.labelLarge?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -96,14 +98,16 @@ class _CurrentCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             move.name,
-            style: theme.textTheme.headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w800),
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             move.nameEn,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: theme.colorScheme.outline),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.outline,
+            ),
           ),
           const SizedBox(height: 10),
           Text(move.cue, style: theme.textTheme.bodyMedium),
@@ -150,14 +154,18 @@ class _CurrentCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.trending_up,
-                      size: 20, color: theme.colorScheme.primary),
+                  Icon(
+                    Icons.trending_up,
+                    size: 20,
+                    color: theme.colorScheme.primary,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       '已达到高级标准，可以进阶到第${move.level + 1}式',
-                      style: theme.textTheme.bodyMedium
-                          ?.copyWith(fontWeight: FontWeight.w600),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   FilledButton(
@@ -184,7 +192,7 @@ class _GuideBlock extends StatelessWidget {
 
   final Move move;
 
-  /// 紧凑模式去掉卡片底色，用在十式阶梯的展开项里。
+  /// 紧凑模式去掉卡片底色，用在体系阶梯的展开项里。
   final bool compact;
 
   @override
@@ -245,7 +253,9 @@ class _GuideBlock extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
+          color: theme.colorScheme.surfaceContainerHighest.withValues(
+            alpha: 0.7,
+          ),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
@@ -310,8 +320,9 @@ class _StandardRow extends StatelessWidget {
                 ),
                 Text(
                   move.standard.of(level).describe(move.metric),
-                  style: theme.textTheme.bodyMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
@@ -380,15 +391,15 @@ class _MoveTile extends StatelessWidget {
             Flexible(
               child: Text(
                 move.name,
-                style: theme.textTheme.titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w700),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             if (isCurrent) ...[
               const SizedBox(width: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.primary.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(5),

@@ -2,13 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../data/models/big_six.dart';
+import '../../data/models/discipline.dart';
 import '../../data/models/move.dart';
 import '../../domain/progression.dart';
 import '../../providers/app_providers.dart';
-import '../../widgets/section_card.dart';
 
-/// 六艺总览：每一艺的当前式与达成情况。
+/// 动作库总览：第一部六艺与第二部专项分栏展示。
 class MovesPage extends ConsumerWidget {
   const MovesPage({super.key});
 
@@ -17,18 +16,34 @@ class MovesPage extends ConsumerWidget {
     final progressAsync = ref.watch(moveProgressProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('六艺')),
+      appBar: AppBar(title: const Text('动作库')),
       body: progressAsync.when(
         data: (progress) => ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
-            const SectionCard(
-              child: Text(
-                '六艺共 60 式，每艺十式。从第 1 式开始训练，达到当前式的高级标准后即可进阶到下一式。',
-              ),
+            const _BookHeading(
+              book: BookVolume.one,
+              title: '六艺 · 60 式',
+              description: '俯卧撑、深蹲、引体向上、举腿、桥、倒立撑，每艺十式。'
+                  '从第 1 式开始，达到当前式的高级标准后即可进阶。',
             ),
+            const SizedBox(height: 12),
+            for (final exercise in Discipline.core) ...[
+              _ExerciseCard(
+                progress: progress[exercise]!,
+                onTap: () => context.push('/moves/${exercise.name}'),
+              ),
+              const SizedBox(height: 12),
+            ],
             const SizedBox(height: 14),
-            for (final exercise in BigSix.values) ...[
+            const _BookHeading(
+              book: BookVolume.two,
+              title: '第二部 · 9 个专项 · 61 式',
+              description: '抓握、指尖、顺风旗、颈桥、小腿，以及桥式、直角式、'
+                  '扭转式三诀。各专项式数不同，按书里的升级标准逐步推进。',
+            ),
+            const SizedBox(height: 12),
+            for (final exercise in Discipline.extended) ...[
               _ExerciseCard(
                 progress: progress[exercise]!,
                 onTap: () => context.push('/moves/${exercise.name}'),
@@ -44,6 +59,76 @@ class MovesPage extends ConsumerWidget {
   }
 }
 
+class _BookHeading extends StatelessWidget {
+  const _BookHeading({
+    required this.book,
+    required this.title,
+    required this.description,
+  });
+
+  final BookVolume book;
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isSecond = book == BookVolume.two;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        color: isSecond
+            ? theme.colorScheme.tertiaryContainer.withValues(alpha: 0.45)
+            : theme.colorScheme.primaryContainer.withValues(alpha: 0.45),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                isSecond
+                    ? Icons.menu_book_outlined
+                    : Icons.auto_stories_outlined,
+                size: 18,
+                color: isSecond
+                    ? theme.colorScheme.onTertiaryContainer
+                    : theme.colorScheme.onPrimaryContainer,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                book.label,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: isSecond
+                      ? theme.colorScheme.onTertiaryContainer
+                      : theme.colorScheme.onPrimaryContainer,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          Text(
+            title,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            description,
+            style: theme.textTheme.bodySmall?.copyWith(
+              height: 1.55,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ExerciseCard extends StatelessWidget {
   const _ExerciseCard({required this.progress, required this.onTap});
 
@@ -54,6 +139,7 @@ class _ExerciseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final move = progress.move;
+    final exercise = move.exercise;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -71,18 +157,17 @@ class _ExerciseCard extends StatelessWidget {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+                    color: theme.colorScheme.outlineVariant.withValues(
+                      alpha: 0.6,
+                    ),
                   ),
                 ),
                 child: Image.asset(
-                  'assets/move_figures/${move.exercise.name}-${move.level}.png',
+                  'assets/move_figures/${exercise.name}-${move.level}.png',
                   fit: BoxFit.contain,
                   cacheWidth: 168,
-                  errorBuilder: (context, error, stackTrace) => Icon(
-                    move.exercise.icon,
-                    size: 22,
-                    color: theme.colorScheme.primary.withValues(alpha: 0.4),
-                  ),
+                  errorBuilder: (context, error, stackTrace) =>
+                      _icon(theme, exercise),
                 ),
               ),
               const SizedBox(width: 14),
@@ -95,14 +180,19 @@ class _ExerciseCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Text(
-                          move.exercise.label,
-                          style: theme.textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                        Flexible(
+                          child: Text(
+                            exercise.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          move.exercise.labelEn,
+                          exercise.labelEn,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.outline,
                           ),
@@ -112,6 +202,8 @@ class _ExerciseCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       '第${move.level}式 · ${move.name}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium,
                     ),
                     const SizedBox(height: 8),
@@ -120,7 +212,7 @@ class _ExerciseCard extends StatelessWidget {
                         _AchievementBadges(achieved: progress.achieved),
                         const Spacer(),
                         Text(
-                          '累计 ${progress.totalSets} 组',
+                          '共 ${exercise.moveCount} 式',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -138,6 +230,14 @@ class _ExerciseCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _icon(ThemeData theme, Discipline exercise) => Center(
+        child: Icon(
+          exercise.icon,
+          size: 24,
+          color: theme.colorScheme.primary.withValues(alpha: 0.55),
+        ),
+      );
 }
 
 class _AchievementBadges extends StatelessWidget {

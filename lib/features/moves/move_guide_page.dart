@@ -17,9 +17,7 @@ class MoveGuidePage extends StatelessWidget {
     final guide = move.guide;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('${move.exercise.label} · 第 ${move.level} 式'),
-      ),
+      appBar: AppBar(title: Text('${move.exercise.label} · 第 ${move.level} 式')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
@@ -93,7 +91,7 @@ class _Header extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Text(
-              move.exercise.label,
+              '${move.exercise.book.label} · ${move.exercise.label}',
               style: theme.textTheme.labelMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -118,7 +116,7 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// 动作示意图：单张剪影插画，缺图时回退到六艺图标。
+/// 动作示意图：单张剪影插画，缺图时回退到体系图标。
 class _MoveFigure extends StatelessWidget {
   const _MoveFigure({required this.move});
 
@@ -127,20 +125,25 @@ class _MoveFigure extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
-      child: ColoredBox(
-        color: Colors.white,
-        child: AspectRatio(
-          aspectRatio: 1,
-          child: Image.asset(
-            'assets/move_figures/${move.exercise.name}-${move.level}.png',
-            fit: BoxFit.contain,
-            errorBuilder: (context, error, stackTrace) => Center(
-              child: Icon(
-                move.exercise.icon,
-                size: 48,
-                color: theme.colorScheme.primary.withValues(alpha: 0.35),
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360, maxHeight: 360),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: ColoredBox(
+            color: Colors.white,
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: Image.asset(
+                'assets/move_figures/${move.exercise.name}-${move.level}.png',
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) => Center(
+                  child: Icon(
+                    move.exercise.icon,
+                    size: 48,
+                    color: theme.colorScheme.primary.withValues(alpha: 0.35),
+                  ),
+                ),
               ),
             ),
           ),

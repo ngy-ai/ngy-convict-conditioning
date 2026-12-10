@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/date_utils.dart';
 import '../../data/backup/backup_data.dart';
 import '../../data/backup/backup_files.dart';
-import '../../data/models/big_six.dart';
+import '../../data/models/discipline.dart';
 import '../../providers/app_providers.dart';
 import '../../widgets/section_card.dart';
 import '../../widgets/stat_tile.dart';
@@ -37,10 +37,14 @@ class _BackupPageState extends ConsumerState<BackupPage> {
       if (file == null) return; // 用户取消
       if (!mounted) return;
       setState(() => _lastExportPath = file.path);
-      messenger.showSnackBar(SnackBar(
-        content: Text('已导出 ${data.sessionCount} 条训练记录、'
-            '${data.planCount} 个计划'),
-      ));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            '已导出 ${data.sessionCount} 条训练记录、'
+            '${data.planCount} 个计划',
+          ),
+        ),
+      );
     } catch (error) {
       messenger.showSnackBar(SnackBar(content: Text('导出失败：$error')));
     } finally {
@@ -66,12 +70,18 @@ class _BackupPageState extends ConsumerState<BackupPage> {
       ref.invalidate(levelsProvider);
       ref.invalidate(activePlanProvider);
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(
-        content: Text('已恢复 ${data.sessionCount} 条训练记录、'
-            '${data.planCount} 个计划'),
-      ));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            '已恢复 ${data.sessionCount} 条训练记录、'
+            '${data.planCount} 个计划',
+          ),
+        ),
+      );
     } on BackupFormatException catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text('备份文件无法解析：${error.message}')));
+      messenger.showSnackBar(
+        SnackBar(content: Text('备份文件无法解析：${error.message}')),
+      );
     } catch (error) {
       messenger.showSnackBar(SnackBar(content: Text('导入失败：$error')));
     } finally {
@@ -90,14 +100,16 @@ class _BackupPageState extends ConsumerState<BackupPage> {
           children: [
             Text('备份时间：${formatFullDate(data.exportedAt)}'),
             const SizedBox(height: 8),
-            Text('包含 ${data.sessionCount} 条训练记录'
-                '（共 ${data.setCount} 组）、$_progressedCountLabel、'
-                '${data.planCount} 个训练计划。'),
+            Text(
+              '包含 ${data.sessionCount} 条训练记录'
+              '（共 ${data.setCount} 组）、$_progressedCountLabel、'
+              '${data.planCount} 个训练计划。',
+            ),
             const SizedBox(height: 12),
             Text(
               currentCount == 0
                   ? '当前设备上还没有训练记录，可以直接恢复。'
-                  : '当前设备上的 $currentCount 条训练记录、六艺进度与计划'
+                  : '当前设备上的 $currentCount 条训练记录、动作进度与计划'
                       '都会被清空并替换成备份内容，此操作不可撤销。',
               style: TextStyle(color: Theme.of(ctx).colorScheme.error),
             ),
@@ -118,9 +130,9 @@ class _BackupPageState extends ConsumerState<BackupPage> {
   }
 
   String get _progressedCountLabel {
-    final levels = ref.read(levelsProvider).value ?? const <BigSix, int>{};
+    final levels = ref.read(levelsProvider).value ?? const <Discipline, int>{};
     final count = levels.values.where((level) => level > 1).length;
-    return count == 0 ? '六艺都还在第 1 式' : '六艺中 $count 艺已进阶';
+    return count == 0 ? '所有体系都还在第 1 式' : '$count 个体系已进阶';
   }
 
   @override
@@ -128,7 +140,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     final theme = Theme.of(context);
     final sessionCount = ref.watch(sessionsProvider).value?.length ?? 0;
     final totalSets = ref.watch(statsProvider).value?.totalSets ?? 0;
-    final levels = ref.watch(levelsProvider).value ?? const <BigSix, int>{};
+    final levels = ref.watch(levelsProvider).value ?? const <Discipline, int>{};
     final progressed = levels.values.where((level) => level > 1).length;
 
     return Scaffold(
@@ -160,7 +172,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                 Expanded(
                   child: StatTile(
                     value: '$progressed',
-                    unit: '艺',
+                    unit: '项',
                     label: '已进阶',
                     compact: true,
                   ),
@@ -171,7 +183,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
           const SizedBox(height: 14),
           SectionCard(
             title: '导出备份',
-            subtitle: '训练记录、六艺进度与训练计划，导出为一个 JSON 文件',
+            subtitle: '训练记录、动作进度与训练计划，导出为一个 JSON 文件',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -230,7 +242,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
               children: [
                 for (final line in const [
                   '格式为 UTF-8 的 JSON，包含 sessions（训练记录）、'
-                      'progress（六艺进度）、plans（训练计划）三部分。',
+                      'progress（动作进度）、plans（训练计划）三部分。',
                   '不含数据库自增号，恢复时会重新编号，不影响日期与组数。',
                   '导入时校验版本号：备份文件版本高于应用支持版本会拒绝导入，'
                       '避免读出错的数据。',

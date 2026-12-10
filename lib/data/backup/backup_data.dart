@@ -1,13 +1,13 @@
 import 'dart:convert';
 
-import '../models/big_six.dart';
+import '../models/discipline.dart';
 import '../models/move.dart';
 import '../models/training_plan.dart';
 import '../models/workout_session.dart';
 
 /// 备份文件标识与格式版本。格式不兼容地变化时递增 [backupFormatVersion]。
 const String backupAppId = 'ngy_convict_conditioning';
-const int backupFormatVersion = 1;
+const int backupFormatVersion = 2;
 
 /// 备份文件无法解析时抛出，[message] 直接展示给用户。
 class BackupFormatException implements Exception {
@@ -19,7 +19,7 @@ class BackupFormatException implements Exception {
   String toString() => message;
 }
 
-/// 一次备份的全部内容：训练记录、六艺进度、训练计划。
+/// 一次备份的全部内容：训练记录、各体系进度、训练计划。
 ///
 /// 只存业务字段，不含数据库自增 id —— 恢复时重新分配，避免与现有数据撞号。
 class BackupData {
@@ -33,8 +33,8 @@ class BackupData {
   final DateTime exportedAt;
   final List<WorkoutSession> sessions;
 
-  /// 六艺当前所在式（未记录的为第 1 式）。
-  final Map<BigSix, int> levels;
+  /// 各体系当前所在式（未记录的为第 1 式）。
+  final Map<Discipline, int> levels;
   final List<TrainingPlan> plans;
 
   int get sessionCount => sessions.length;
@@ -42,26 +42,21 @@ class BackupData {
   int get setCount => sessions.fold(0, (sum, s) => sum + s.totalSets);
   int get planCount => plans.length;
 
-  /// 六艺里已经练到第 2 式及以上的数量。
+  /// 已经练到第 2 式及以上的体系数量。
   int get progressedCount => levels.values.where((level) => level > 1).length;
 
-  bool get isEmpty =>
-      sessions.isEmpty && plans.isEmpty && progressedCount == 0;
+  bool get isEmpty => sessions.isEmpty && plans.isEmpty && progressedCount == 0;
 
   Map<String, Object?> toJson() => {
         'app': backupAppId,
         'version': backupFormatVersion,
         'exportedAt': exportedAt.toIso8601String(),
-        'sessions': [
-          for (final session in sessions) _sessionToJson(session),
-        ],
+        'sessions': [for (final session in sessions) _sessionToJson(session)],
         'progress': [
           for (final entry in levels.entries)
             {'exercise': entry.key.name, 'level': entry.value},
         ],
-        'plans': [
-          for (final plan in plans) _planToJson(plan),
-        ],
+        'plans': [for (final plan in plans) _planToJson(plan)],
       };
 
   /// 带缩进的 JSON 文本，方便用户直接看/改。
@@ -107,10 +102,7 @@ class BackupData {
       exportedAt: _asDateOrNull(json['exportedAt']) ?? DateTime.now(),
       sessions: [
         for (var i = 0; i < sessionList.length; i++)
-          _sessionFromJson(
-            _asMap(sessionList[i], '第 ${i + 1} 条训练记录'),
-            i + 1,
-          ),
+          _sessionFromJson(_asMap(sessionList[i], '第 ${i + 1} 条训练记录'), i + 1),
       ],
       levels: _levelsFromJson(rawProgress),
       plans: [
@@ -133,11 +125,7 @@ Map<String, Object?> _sessionToJson(WorkoutSession session) => {
       'createdAt': session.createdAt.toIso8601String(),
       'entries': [
         for (final entry in session.entries)
-          {
-            'moveId': entry.moveId,
-            'sets': entry.sets,
-            'note': entry.note,
-          },
+          {'moveId': entry.moveId, 'sets': entry.sets, 'note': entry.note},
       ],
     };
 
@@ -183,14 +171,17 @@ WorkoutEntry _entryFromJson(Map<String, Object?> json, String where) {
   );
 }
 
-Map<BigSix, int> _levelsFromJson(Object? raw) {
-  final levels = {for (final exercise in BigSix.values) exercise: 1};
+Map<Discipline, int> _levelsFromJson(Object? raw) {
+  final levels = {for (final exercise in Discipline.values) exercise: 1};
   for (final value in _asList(raw ?? const [], 'progress')) {
     final json = _asMap(value, 'progress 中的一条进度');
     final name = _asString(json['exercise'], 'progress.exercise');
-    final matches = BigSix.values.where((e) => e.name == name);
-    if (matches.isEmpty) continue; // 未知六艺（手改的文件）忽略
-    levels[matches.first] = _asInt(json['level'], 'progress.level').clamp(1, 10);
+    final exercise = Discipline.byNameOrNull(name);
+    if (exercise == null) continue; // 未知体系（手改的文件）忽略
+    levels[exercise] = _asInt(
+      json['level'],
+      'progress.level',
+    ).clamp(1, exercise.moveCount);
   }
   return levels;
 }
@@ -212,8 +203,7 @@ TrainingPlan _planFromJson(Map<String, Object?> json, int index) {
       (e) => e.name == levelName,
       orElse: () => TargetLevel.intermediate,
     ),
-    setsPerExercise:
-        (_asIntOrNull(json['setsPerExercise']) ?? 3).clamp(1, 20),
+    setsPerExercise: (_asIntOrNull(json['setsPerExercise']) ?? 3).clamp(1, 20),
     startDate: _asDate(json['startDate'], '$where的 startDate'),
     active: json['active'] is bool ? json['active']! as bool : true,
     createdAt: _asDateOrNull(json['createdAt']) ?? DateTime.now(),
@@ -265,4 +255,5 @@ DateTime _asDate(Object? value, String where) {
 DateTime? _asDateOrNull(Object? value) =>
     value is String ? DateTime.tryParse(value) : null;
 
-String _typeName(Object? value) => value == null ? '空值' : '${value.runtimeType}';
+String _typeName(Object? value) =>
+    value == null ? '空值' : '${value.runtimeType}';

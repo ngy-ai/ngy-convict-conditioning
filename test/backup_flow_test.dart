@@ -6,7 +6,7 @@ import 'package:ngy_convict_conditioning/core/theme.dart';
 import 'package:ngy_convict_conditioning/data/backup/backup_data.dart';
 import 'package:ngy_convict_conditioning/data/backup/backup_service.dart';
 import 'package:ngy_convict_conditioning/data/db/app_database.dart';
-import 'package:ngy_convict_conditioning/data/models/big_six.dart';
+import 'package:ngy_convict_conditioning/data/models/discipline.dart';
 import 'package:ngy_convict_conditioning/data/models/workout_session.dart';
 import 'package:ngy_convict_conditioning/domain/workout_stats.dart';
 import 'package:ngy_convict_conditioning/features/backup/backup_page.dart';
@@ -39,7 +39,8 @@ class _FakeFileSelector extends FileSelectorPlatform {
 
 /// 假的备份服务：不碰数据库，只记录被调用次数。
 class _FakeBackupService extends BackupService {
-  _FakeBackupService() : super(AppDatabase.forTesting('unused_in_page_test.db'));
+  _FakeBackupService()
+      : super(AppDatabase.forTesting('unused_in_page_test.db'));
 
   int exportCalls = 0;
   int restoreCalls = 0;
@@ -50,7 +51,7 @@ class _FakeBackupService extends BackupService {
     return BackupData(
       exportedAt: DateTime(2026, 10, 13),
       sessions: const [],
-      levels: {for (final exercise in BigSix.values) exercise: 1},
+      levels: {for (final exercise in Discipline.values) exercise: 1},
       plans: const [],
     );
   }
@@ -68,8 +69,9 @@ class _EmptySessions extends SessionsNotifier {
 
 class _DefaultLevels extends LevelsNotifier {
   @override
-  Future<Map<BigSix, int>> build() async =>
-      {for (final exercise in BigSix.values) exercise: 1};
+  Future<Map<Discipline, int>> build() async => {
+        for (final exercise in Discipline.values) exercise: 1,
+      };
 }
 
 void main() {

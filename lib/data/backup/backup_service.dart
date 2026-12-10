@@ -1,5 +1,5 @@
 import '../db/app_database.dart';
-import '../models/big_six.dart';
+import '../models/discipline.dart';
 import '../models/training_plan.dart';
 import '../models/workout_session.dart';
 import 'backup_data.dart';
@@ -26,12 +26,11 @@ class BackupService {
     }
 
     final progressRows = await db.query('progress');
-    final levels = {for (final exercise in BigSix.values) exercise: 1};
+    final levels = {for (final exercise in Discipline.values) exercise: 1};
     for (final row in progressRows) {
-      final matches =
-          BigSix.values.where((e) => e.name == row['exercise'] as String);
-      if (matches.isEmpty) continue;
-      levels[matches.first] = (row['level'] as int).clamp(1, 10);
+      final exercise = Discipline.byNameOrNull(row['exercise'] as String);
+      if (exercise == null) continue;
+      levels[exercise] = (row['level'] as int).clamp(1, exercise.moveCount);
     }
 
     final planRows = await db.query('plans', orderBy: 'created_at ASC, id ASC');
@@ -76,7 +75,7 @@ class BackupService {
       for (final entry in data.levels.entries) {
         await txn.insert('progress', {
           'exercise': entry.key.name,
-          'level': entry.value.clamp(1, 10),
+          'level': entry.value.clamp(1, entry.key.moveCount),
           'updated_at': DateTime.now().toIso8601String(),
         });
       }

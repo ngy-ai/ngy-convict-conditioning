@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../data/models/big_six.dart';
+import '../data/models/discipline.dart';
 import '../data/seed/big_six_seed.dart';
 import '../features/backup/backup_page.dart';
 import '../features/history/history_page.dart';
@@ -71,25 +71,26 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/train',
       parentNavigatorKey: rootNavigatorKey,
-      builder: (context, state) =>
-          TrainPage(intent: state.extra is TrainIntent ? state.extra as TrainIntent : null),
+      builder: (context, state) => TrainPage(
+        intent: state.extra is TrainIntent ? state.extra as TrainIntent : null,
+      ),
     ),
     GoRoute(
       path: '/moves/:exercise',
       parentNavigatorKey: rootNavigatorKey,
       builder: (context, state) => MoveDetailPage(
-        exercise: BigSix.fromName(state.pathParameters['exercise'] ?? ''),
+        exercise: Discipline.fromName(state.pathParameters['exercise'] ?? ''),
       ),
     ),
     GoRoute(
       path: '/moves/:exercise/guide/:level',
       parentNavigatorKey: rootNavigatorKey,
       builder: (context, state) {
-        final exercise = BigSix.fromName(state.pathParameters['exercise'] ?? '');
-        final level = int.tryParse(state.pathParameters['level'] ?? '') ?? 1;
-        return MoveGuidePage(
-          move: MoveCatalog.of(exercise, level.clamp(1, 10)),
+        final exercise = Discipline.fromName(
+          state.pathParameters['exercise'] ?? '',
         );
+        final level = int.tryParse(state.pathParameters['level'] ?? '') ?? 1;
+        return MoveGuidePage(move: MoveCatalog.of(exercise, level));
       },
     ),
     GoRoute(

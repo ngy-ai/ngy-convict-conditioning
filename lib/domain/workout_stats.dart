@@ -1,4 +1,4 @@
-import '../data/models/big_six.dart';
+import '../data/models/discipline.dart';
 import '../data/models/workout_session.dart';
 
 /// 单个动作（式）的累计统计。
@@ -81,11 +81,14 @@ class WorkoutStats {
     final today = _today();
     final start = today.subtract(Duration(days: days - 1));
     final result = {
-      for (var i = 0; i < days; i++)
-        start.add(Duration(days: i)): 0,
+      for (var i = 0; i < days; i++) start.add(Duration(days: i)): 0,
     };
     for (final session in sessions) {
-      final key = DateTime(session.date.year, session.date.month, session.date.day);
+      final key = DateTime(
+        session.date.year,
+        session.date.month,
+        session.date.day,
+      );
       if (result.containsKey(key)) {
         result[key] = result[key]! + session.totalSets;
       }
@@ -121,12 +124,11 @@ class WorkoutStats {
     return count;
   }
 
-  /// 某一艺的累计组数。
-  int setsOf(BigSix exercise) {
+  /// 某一个体系的累计组数。
+  int setsOf(Discipline exercise) {
     var total = 0;
-    for (var level = 1; level <= 10; level++) {
-      final id = exercise.index * 10 + level;
-      total += totalsByMove[id]?.sets ?? 0;
+    for (var level = 1; level <= exercise.moveCount; level++) {
+      total += totalsByMove[exercise.moveIdAt(level)]?.sets ?? 0;
     }
     return total;
   }

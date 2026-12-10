@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/backup/backup_service.dart';
 import '../data/db/app_database.dart';
-import '../data/models/big_six.dart';
+import '../data/models/discipline.dart';
 import '../data/models/training_plan.dart';
 import '../data/models/workout_session.dart';
 import '../data/repositories/plan_repository.dart';
@@ -17,37 +17,45 @@ import '../domain/workout_stats.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) => AppDatabase.instance);
 
-final sessionRepositoryProvider =
-    Provider((ref) => SessionRepository(ref.watch(databaseProvider)));
+final sessionRepositoryProvider = Provider(
+  (ref) => SessionRepository(ref.watch(databaseProvider)),
+);
 
-final progressRepositoryProvider =
-    Provider((ref) => ProgressRepository(ref.watch(databaseProvider)));
+final progressRepositoryProvider = Provider(
+  (ref) => ProgressRepository(ref.watch(databaseProvider)),
+);
 
-final planRepositoryProvider =
-    Provider((ref) => PlanRepository(ref.watch(databaseProvider)));
+final planRepositoryProvider = Provider(
+  (ref) => PlanRepository(ref.watch(databaseProvider)),
+);
 
 /// 备份的导出与恢复。
-final backupServiceProvider =
-    Provider((ref) => BackupService(ref.watch(databaseProvider)));
+final backupServiceProvider = Provider(
+  (ref) => BackupService(ref.watch(databaseProvider)),
+);
 
-// ───────────────────────── 六艺进度 ─────────────────────────
+// ───────────────────────── 训练体系进度 ─────────────────────────
 
-class LevelsNotifier extends AsyncNotifier<Map<BigSix, int>> {
+class LevelsNotifier extends AsyncNotifier<Map<Discipline, int>> {
   @override
-  Future<Map<BigSix, int>> build() =>
+  Future<Map<Discipline, int>> build() =>
       ref.watch(progressRepositoryProvider).levels();
 
-  Future<void> setLevel(BigSix exercise, int level) async {
+  Future<void> setLevel(Discipline exercise, int level) async {
     await ref.read(progressRepositoryProvider).setLevel(exercise, level);
-    final current = state.value ?? {for (final e in BigSix.values) e: 1};
-    state = AsyncData({...current, exercise: level.clamp(1, 10)});
+    final current = state.value ?? {for (final e in Discipline.values) e: 1};
+    state = AsyncData({
+      ...current,
+      exercise: level.clamp(1, exercise.moveCount),
+    });
   }
 }
 
-/// 六艺分别练到第几式。
+/// 每个体系分别练到第几式。
 final levelsProvider =
-    AsyncNotifierProvider<LevelsNotifier, Map<BigSix, int>>(
-        LevelsNotifier.new);
+    AsyncNotifierProvider<LevelsNotifier, Map<Discipline, int>>(
+  LevelsNotifier.new,
+);
 
 // ───────────────────────── 训练记录 ─────────────────────────
 
@@ -72,7 +80,8 @@ class SessionsNotifier extends AsyncNotifier<List<WorkoutSession>> {
 /// 全部训练记录（日期倒序）。
 final sessionsProvider =
     AsyncNotifierProvider<SessionsNotifier, List<WorkoutSession>>(
-        SessionsNotifier.new);
+  SessionsNotifier.new,
+);
 
 /// 训练统计，随记录变更自动重算。
 final statsProvider = FutureProvider<WorkoutStats>((ref) async {
@@ -96,17 +105,19 @@ class ActivePlanNotifier extends AsyncNotifier<TrainingPlan?> {
   Future<void> deactivate() async {
     final current = state.value;
     if (current == null || current.id == null) return;
-    await ref.read(planRepositoryProvider).save(TrainingPlan(
-          id: current.id,
-          name: current.name,
-          template: current.template,
-          targetLevel: current.targetLevel,
-          setsPerExercise: current.setsPerExercise,
-          startDate: current.startDate,
-          active: false,
-          days: current.days,
-          createdAt: current.createdAt,
-        ));
+    await ref.read(planRepositoryProvider).save(
+          TrainingPlan(
+            id: current.id,
+            name: current.name,
+            template: current.template,
+            targetLevel: current.targetLevel,
+            setsPerExercise: current.setsPerExercise,
+            startDate: current.startDate,
+            active: false,
+            days: current.days,
+            createdAt: current.createdAt,
+          ),
+        );
     ref.invalidateSelf();
     await future;
   }
@@ -115,7 +126,8 @@ class ActivePlanNotifier extends AsyncNotifier<TrainingPlan?> {
 /// 当前生效的训练计划，未设置时为 null。
 final activePlanProvider =
     AsyncNotifierProvider<ActivePlanNotifier, TrainingPlan?>(
-        ActivePlanNotifier.new);
+  ActivePlanNotifier.new,
+);
 
 /// 今天要练的内容（已按用户当前所在式解析）。
 final todayPlanProvider = FutureProvider<TodayPlan>((ref) async {
@@ -124,7 +136,11 @@ final todayPlanProvider = FutureProvider<TodayPlan>((ref) async {
   if (plan == null) return const TodayPlan.noPlan();
 
   final today = DateTime.now();
-  final start = DateTime(plan.startDate.year, plan.startDate.month, plan.startDate.day);
+  final start = DateTime(
+    plan.startDate.year,
+    plan.startDate.month,
+    plan.startDate.day,
+  );
   if (today.isBefore(start)) {
     return TodayPlan(label: '计划尚未开始', exercises: const []);
   }
@@ -163,17 +179,17 @@ class TodayPlan {
         hasPlan = false;
 
   final String label;
-  final List<BigSix> exercises;
+  final List<Discipline> exercises;
   final List<PlanTask> tasks;
   final bool isRest;
   final bool hasPlan;
 }
 
-// ───────────────────────── 六艺进度评估 ─────────────────────────
+// ───────────────────────── 训练进度评估 ─────────────────────────
 
-/// 某一艺的十式阶梯详情。
+/// 某一个体系的完整阶梯详情。
 final exerciseDetailProvider =
-    FutureProvider.family<ExerciseDetail, BigSix>((ref, exercise) async {
+    FutureProvider.family<ExerciseDetail, Discipline>((ref, exercise) async {
   final levels = await ref.watch(levelsProvider.future);
   final stats = await ref.watch(statsProvider.future);
   final currentLevel = levels[exercise] ?? 1;
@@ -195,14 +211,15 @@ final exerciseDetailProvider =
   );
 });
 
-/// 六艺各自的训练进度（当前式、已达标准、建议目标）。
-final moveProgressProvider =
-    FutureProvider<Map<BigSix, MoveProgress>>((ref) async {
+/// 各体系当前的训练进度（当前式、已达标准、建议目标）。
+final moveProgressProvider = FutureProvider<Map<Discipline, MoveProgress>>((
+  ref,
+) async {
   final levels = await ref.watch(levelsProvider.future);
   final stats = await ref.watch(statsProvider.future);
 
-  final result = <BigSix, MoveProgress>{};
-  for (final exercise in BigSix.values) {
+  final result = <Discipline, MoveProgress>{};
+  for (final exercise in Discipline.values) {
     final move = MoveCatalog.of(exercise, levels[exercise] ?? 1);
     result[exercise] = Progression.evaluate(
       move: move,

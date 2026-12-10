@@ -1,4 +1,4 @@
-import 'big_six.dart';
+import 'discipline.dart';
 import 'move_guide.dart';
 
 /// 计量方式：计次或计时。
@@ -54,7 +54,7 @@ class ProgressionStandard {
       };
 }
 
-/// 一式：六艺中某一门的某一个进阶动作（1~10 式）。
+/// 一式：某个训练体系中的某一个进阶动作。
 class Move {
   const Move({
     required this.id,
@@ -68,11 +68,11 @@ class Move {
     required this.standard,
   });
 
-  /// 全局唯一 ID，规则：exercise.index * 10 + level。
+  /// 全局唯一 ID。第一部沿用 `index * 10 + level`，第二部按体系分段。
   final int id;
-  final BigSix exercise;
+  final Discipline exercise;
 
-  /// 第几式，1~10。
+  /// 第几式，从 1 开始，上限由所属体系的 [Discipline.moveCount] 决定。
   final int level;
   final String name;
   final String nameEn;
@@ -85,7 +85,7 @@ class Move {
   final MoveMetric metric;
   final ProgressionStandard standard;
 
-  bool get isLast => level >= 10;
+  bool get isLast => level >= exercise.moveCount;
 
   String get displayName => '第$level式 · $name';
 }

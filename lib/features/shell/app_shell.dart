@@ -26,7 +26,7 @@ class AppShell extends StatelessWidget {
     NavigationDestination(
       icon: Icon(Icons.grid_view_outlined),
       selectedIcon: Icon(Icons.grid_view),
-      label: '六艺',
+      label: '动作',
     ),
     NavigationDestination(
       icon: Icon(Icons.insights_outlined),
